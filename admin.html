@@ -48,18 +48,25 @@ ul.users .tag{font-size:10px;background:#1b3766;color:#9dc0ff;border-radius:6px;
   <!-- ===== 1. 첫 설정 ===== -->
   <div id="setup" class="card hide">
     <h2>처음 설정</h2>
-    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 16px">
-      관리자 비밀번호를 정해 주세요. 이 비밀번호는 여기서만 쓰고, 잊으면 되돌릴 수 없어요.<br>
-      그다음 확인을 위해 <b>지금 쓰는 가족 계정 하나</b>를 넣어 주세요.
+    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
+      관리자 <b>아이디는 admin</b> 으로 정해져 있어요. 비밀번호만 정해 주시면 됩니다.<br>
+      잊으면 되돌릴 수 없으니 꼭 기억해 두세요.
     </p>
+    <label>관리자 아이디</label>
+    <input value="admin" readonly style="background:#0a0d14;color:#7d9dff;font-weight:700">
     <label>관리자 비밀번호</label>
     <input id="apw1" type="password" autocomplete="new-password">
     <label>한 번 더</label>
     <input id="apw2" type="password" autocomplete="new-password">
+    <p style="font-size:11.5px;color:#6d778c;line-height:1.6;margin:16px 0 10px;
+       border-top:1px solid #1e2532;padding-top:14px">
+      아래는 <b>한 번만</b> 쓰는 확인 절차예요. 관리자 혼자서는 책 파일의 암호를 풀 수 없어서,
+      이미 있는 가족 계정 하나를 빌려 열쇠를 받아 옵니다. 그 계정 비밀번호는 저장되지 않아요.
+    </p>
     <label>확인용 가족 아이디</label>
     <input id="fid" value="family1" autocapitalize="none" spellcheck="false">
     <label>그 계정의 비밀번호</label>
-    <input id="fpw" type="password" autocomplete="off" placeholder="예: boram-4821">
+    <input id="fpw" type="password" autocomplete="off" placeholder="가족계정_비밀번호.txt 참고">
     <button id="setupbtn" style="width:100%">설정하고 계정 관리 열기</button>
     <div class="err" id="seterr"></div>
   </div>
@@ -67,7 +74,9 @@ ul.users .tag{font-size:10px;background:#1b3766;color:#9dc0ff;border-radius:6px;
   <!-- ===== 2. 로그인 ===== -->
   <div id="login" class="card hide">
     <h2>관리자 로그인</h2>
-    <label>관리자 비밀번호</label>
+    <label>아이디</label>
+    <input value="admin" readonly style="background:#0a0d14;color:#7d9dff;font-weight:700">
+    <label>비밀번호</label>
     <input id="lpw" type="password" autocomplete="current-password">
     <button id="loginbtn" style="width:100%">들어가기</button>
     <div class="err" id="lerr"></div>
