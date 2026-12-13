@@ -59,14 +59,18 @@ code{background:#0a0d14;padding:1px 5px;border-radius:4px;font-size:11.5px;color
   <div id="keycard" class="card hide">
     <h2>GitHub 열쇠 등록 (한 번만)</h2>
     <ol class="steps">
-      <li><b>github.com/settings/personal-access-tokens/new</b> 열기</li>
-      <li>Token name: <code>ebook-reader</code></li>
-      <li>Expiration: <b>No expiration</b></li>
-      <li>Repository access: <b>Only select repositories</b> → <code>ebook-reader</code></li>
+      <li>아래 <b>열쇠 만들기</b> 버튼을 누르세요 (GitHub 설정이 새 창으로 열립니다)</li>
+      <li>Token name 은 그대로 두고, Expiration 은 <b>No expiration</b></li>
+      <li>Repository access 는 <b>Only select repositories</b> → <code>ebook-reader</code></li>
       <li>Permissions → Repository permissions → <b>Contents</b> 를 <b>Read and write</b></li>
-      <li>맨 아래 <b>Generate token</b> → 나온 <code>github_pat_…</code> 를 복사</li>
-      <li>아래 칸에 붙여넣고 저장</li>
+      <li>맨 아래 <b>Generate token</b> → <code>github_pat_…</code> 복사</li>
+      <li>이 화면으로 돌아와 아래 칸에 붙여넣고 저장</li>
     </ol>
+    <a href="https://github.com/settings/personal-access-tokens/new?name=ebook-reader&expires_in=none&contents=write" target="_blank" rel="noopener"
+       style="display:block;text-align:center;background:#232b3c;color:#c3cbd9;text-decoration:none;
+       border-radius:10px;padding:11px;font-size:13.5px;font-weight:700;margin:12px 0 4px">
+      열쇠 만들기 (GitHub 열기)
+    </a>
     <div class="note">
       이 열쇠는 <b>이 브라우저에만</b> 저장돼요. 서버나 저장소에는 안 올라갑니다.
       <b>ebook-reader</b> 저장소의 파일 고치는 권한만 있고 다른 건 못 건드려요.
