@@ -36,7 +36,9 @@ ul.users{list-style:none;margin:0 0 14px;padding:0}
 ul.users li{display:flex;align-items:center;gap:8px;padding:10px 0;
  border-bottom:1px solid #1e2532;font-size:14px}
 ul.users li:last-child{border-bottom:0}
-ul.users .id{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:13.5px}
+ul.users .nm{flex:0 0 auto;font-weight:700;font-size:13.5px;color:#dfe5f2;min-width:52px}
+ul.users .nm.noname{color:#5b6479;font-weight:400;font-size:12px}
+ul.users .id{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:#8b95ab}
 ul.users .tag{font-size:10px;background:#1b3766;color:#9dc0ff;border-radius:6px;padding:2px 6px}
 .hide{display:none!important}
 .foot{font-size:11.5px;color:#5b6479;text-align:center;line-height:1.7;margin-top:18px}
@@ -94,6 +96,8 @@ ul.users .tag{font-size:10px;background:#1b3766;color:#9dc0ff;border-radius:6px;
 
     <div class="card">
       <h2>계정 추가</h2>
+      <label>이름 (누가 쓰는지)</label>
+      <input id="nname" placeholder="예: 엄마, 아빠, 지우" maxlength="20">
       <label>아이디</label>
       <input id="nid" autocapitalize="none" spellcheck="false" placeholder="예: mom, dad, kid1">
       <label>비밀번호</label>
@@ -178,6 +182,7 @@ async function wrapKey(contentKey, pass){
 }
 
 /* ---------- 화면 ---------- */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function show(id){
   ["setup","login","panel"].forEach(function(x){
     document.getElementById(x).classList.toggle("hide", x !== id);
@@ -204,9 +209,24 @@ function renderList(){
   WORKING.forEach(function(u, i){
     var li = document.createElement("li");
     var tag = u.id === "admin" ? '<span class="tag">관리자</span>' : "";
-    li.innerHTML = '<span class="id">' + u.id.replace(/[<>&]/g,"") + '</span>' + tag +
+    var nm = u.name ? '<span class="nm">' + esc(u.name) + '</span>' : '<span class="nm noname">이름 없음</span>';
+    li.innerHTML = nm + '<span class="id">' + esc(u.id) + '</span>' + tag +
+      '<button class="sm ghost" data-n="' + i + '">이름</button>' +
       '<button class="sm danger" data-i="' + i + '">삭제</button>';
     ul.appendChild(li);
+  });
+  ul.querySelectorAll("button[data-n]").forEach(function(btn){
+    btn.onclick = function(){
+      var i = +btn.getAttribute("data-n");
+      var cur = WORKING[i].name || "";
+      var v = prompt(WORKING[i].id + " 계정의 이름을 넣어 주세요.", cur);
+      if (v === null) return;
+      v = v.trim();
+      if (!v) return;
+      WORKING[i].name = v;
+      renderList();
+      document.getElementById("dlok").textContent = "이름을 바꿨어요. 아래에서 users.js 를 내려받아 올려 주세요.";
+    };
   });
   ul.querySelectorAll("button[data-i]").forEach(function(btn){
     btn.onclick = function(){
@@ -241,8 +261,8 @@ document.getElementById("setupbtn").onclick = async function(){
   }
   var adminWrap = await wrapKey(CONTENT_KEY, a1);
   saveLocalAdmin(adminWrap);
-  WORKING = USERS.map(function(x){ return { id: x.id, wrap: {salt:x.salt, iv:x.iv, data:x.data, tag:x.tag} }; });
-  WORKING.push({ id: "admin", wrap: adminWrap });
+  WORKING = USERS.map(function(x){ return { id: x.id, name: x.name, wrap: {salt:x.salt, iv:x.iv, data:x.data, tag:x.tag} }; });
+  WORKING.push({ id: "admin", name: "관리자", wrap: adminWrap });
   btn.disabled = false; btn.textContent = "설정하고 계정 관리 열기";
   show("panel"); renderList();
   document.getElementById("dlok").textContent = "먼저 users.js 를 내려받아 GitHub 에 올려 주세요. 그래야 다음부터 관리자 비밀번호로 들어올 수 있어요.";
@@ -264,7 +284,7 @@ document.getElementById("loginbtn").onclick = async function(){
     btn.disabled = false; btn.textContent = "들어가기";
     return;
   }
-  WORKING = allUsers().map(function(x){ return { id: x.id, wrap: {salt:x.salt, iv:x.iv, data:x.data, tag:x.tag} }; });
+  WORKING = allUsers().map(function(x){ return { id: x.id, name: x.name, wrap: {salt:x.salt, iv:x.iv, data:x.data, tag:x.tag} }; });
   btn.disabled = false; btn.textContent = "들어가기";
   document.getElementById("lpw").value = "";
   show("panel"); renderList();
@@ -274,8 +294,10 @@ document.getElementById("loginbtn").onclick = async function(){
 document.getElementById("addbtn").onclick = async function(){
   var btn = this, err = document.getElementById("adderr");
   err.textContent = "";
+  var nm = document.getElementById("nname").value.trim();
   var id = document.getElementById("nid").value.trim().toLowerCase();
   var pw = document.getElementById("npw").value;
+  if (!nm){ err.textContent = "누가 쓰는 계정인지 이름을 넣어 주세요."; return; }
   if (!/^[a-z0-9_-]{3,20}$/.test(id)){
     err.textContent = "아이디는 영문 소문자·숫자로 3~20자로 해 주세요."; return;
   }
@@ -286,7 +308,8 @@ document.getElementById("addbtn").onclick = async function(){
   btn.disabled = true; btn.textContent = "만드는 중…";
   try{
     var w = await wrapKey(CONTENT_KEY, pw);
-    WORKING.push({ id: id, wrap: w });
+    WORKING.push({ id: id, name: nm, wrap: w });
+    document.getElementById("nname").value = "";
     document.getElementById("nid").value = "";
     document.getElementById("npw").value = "";
     renderList();
@@ -300,11 +323,13 @@ document.getElementById("addbtn").onclick = async function(){
 /* ---------- 내려받기 ---------- */
 document.getElementById("dlbtn").onclick = function(){
   var arr = WORKING.map(function(u){
-    return {
+    var o = {
       id: u.id,
       salt: u.wrap.salt, iv: u.wrap.iv,
       data: u.wrap.data, tag: u.wrap.tag
     };
+    if (u.name) o.name = u.name;
+    return o;
   });
   var text = "window.USERS = " + JSON.stringify(arr, null, 1) + ";\nwindow.ITER = " + ITER + ";\n";
   var blob = new Blob([text], { type:"text/javascript" });
