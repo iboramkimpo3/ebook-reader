@@ -179,6 +179,13 @@ function getToken(){ try{ return localStorage.getItem("gh_token") || ""; }catch(
 function setToken(t){ try{ localStorage.setItem("gh_token", t); }catch(e){} }
 function clearToken(){ try{ localStorage.removeItem("gh_token"); }catch(e){} }
 
+async function loadUsersLocal(){
+  var res = await fetch("users.js?t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) throw new Error("users.js 를 읽지 못했어요 (" + res.status + ")");
+  var text = await res.text();
+  return { sha: null, text: text };
+}
+
 async function ghGetFile(){
   var res = await fetch("https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME +
     "/contents/" + FILE_PATH + "?ref=" + BRANCH + "&t=" + Date.now(), {
@@ -239,6 +246,9 @@ function buildUsers(arr){
 }
 
 async function saveMembers(arr){
+  if (!getToken()){
+    throw new Error("저장하려면 GitHub 열쇠가 필요해요. 아래 '열쇠 다시 등록'을 눌러 한 번만 등록해 주세요.");
+  }
   var cur = await ghGetFile();
   await ghPutFile(buildUsers(arr), cur.sha);
   MEMBERS = arr;
@@ -521,10 +531,25 @@ function afterLoad(){
 }
 
 (async function(){
+  // 이미 리더에서 admin 으로 로그인했다면 그 열쇠를 그대로 쓴다.
+  var sess = null;
+  try { sess = JSON.parse(sessionStorage.getItem("ebr") || "null"); } catch(e){}
+  if (sess && sess.id === "admin" && sess.key){
+    try{
+      var bin = atob(sess.key), u = new Uint8Array(bin.length);
+      for (var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+      CONTENT_KEY = u.buffer;
+      var cur = await loadUsersLocal();
+      MEMBERS = parseUsers(cur.text);
+      show("panel"); renderList();
+      return;
+    }catch(e){ console.error(e); }
+  }
+  // 아니면 기존 방식(토큰 → GitHub)
   if (!getToken()){ show("keycard"); return; }
   try{
-    var cur = await ghGetFile();
-    MEMBERS = parseUsers(cur.text);
+    var c2 = await ghGetFile();
+    MEMBERS = parseUsers(c2.text);
     afterLoad();
   }catch(e){
     clearToken();

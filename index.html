@@ -207,6 +207,7 @@ async function tryLogin(id, pass){
   } catch(e){ throw new Error("bad-pass"); }
   KEY = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   sessionStorage.setItem("ebr", JSON.stringify({ id:id, key: btoa(String.fromCharCode.apply(null,new Uint8Array(raw))) }));
+  return id;
 }
 
 async function restoreSession(){
@@ -563,7 +564,8 @@ document.getElementById("loginform").addEventListener("submit", async function(e
   if(!id || !pw){ err.textContent = "아이디와 비밀번호를 넣어 주세요."; return; }
   btn.disabled = true; btn.textContent = "확인 중…";
   try{
-    await tryLogin(id, pw);
+    var who = await tryLogin(id, pw);
+    if (who === "admin") { location.href = "admin.html"; return; }
     await startApp();
   }catch(e){
     err.textContent = (e.message === "no-id")
