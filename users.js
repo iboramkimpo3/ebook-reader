@@ -1,12 +1,5 @@
 window.USERS = [
  {
-  "id": "family2",
-  "salt": "HDQ7OQZ0UdZOk039wg1bwg==",
-  "iv": "s3SwlHjJHQOkrL57",
-  "data": "PFJa4CV8GEsS9O6ERnS+tI7ryxmkDDewIwyBSLMH23Y=",
-  "tag": "DSdjeuB5WOiFQRgFcnzSnQ=="
- },
- {
   "id": "family3",
   "salt": "HuFLU9WgJkYsOCe6Gn7EUQ==",
   "iv": "6fhjhvJe1CphZCHA",
