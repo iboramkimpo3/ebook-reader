@@ -166,7 +166,6 @@ button.b.on{background:#3f6fff}
 </div>
 <audio id="au" preload="none" playsinline webkit-playsinline></audio>
 
-<script src="users.js"></script>
 <script>
 /* ================= 암호 풀기 ================= */
 var KEY = null;          // CryptoKey (AES-GCM, 32바이트)
@@ -196,9 +195,10 @@ async function deriveKEK(pass, saltB64, iter){
 }
 
 async function tryLogin(id, pass){
+  if (!window.USERS || !window.USERS.length) await sbUsers();
   var u = (window.USERS||[]).filter(function(x){ return x.id === id; })[0];
   if (!u) throw new Error("no-id");
-  var kek = await deriveKEK(pass, u.salt, window.ITER || 310000);
+  var kek = await deriveKEK(pass, u.salt, ITER);
   var raw;
   try {
     raw = await crypto.subtle.decrypt(
@@ -291,6 +291,25 @@ var BOOKS = [], byId = {}, byTitle = {};
 
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function pad2(n){return (n<10?"0":"")+n;}
+var SB_URL  = "https://mtvecxgujtaufmofojtn.supabase.co";
+var SB_ANON = "sb_publishable_P_MITTzdKFj9CSM3PfVuxQ_bafY8ysa";
+var SB_TABLE = "ebr_users";
+var ITER = 310000;
+function sbHeaders(){
+  return { "apikey": SB_ANON, "Authorization": "Bearer " + SB_ANON, "Content-Type": "application/json" };
+}
+async function sbUsers(){
+  var res = await fetch(SB_URL + "/rest/v1/" + SB_TABLE + "?select=id,name,salt,iv,data,tag&order=id",
+    { headers: sbHeaders(), cache: "no-store" });
+  if (res.status === 404) throw new Error("계정 표가 아직 만들어지지 않았어요.");
+
+  if (!res.ok) throw new Error("계정 목록을 읽지 못했어요 (" + res.status + ")");
+  var rows = await res.json();
+  window.USERS = rows.map(function(r){
+    return { id:r.id, name:r.name||"", salt:r.salt, iv:r.iv, data:r.data, tag:r.tag };
+  });
+}
+
 var DATA = "https://iboramkimpo3.github.io/ebook-data/";
 function dataPath(p){return DATA + p;}
 function audPath(bid){return dataPath("books/"+bid+"/audio.mp3.enc");}

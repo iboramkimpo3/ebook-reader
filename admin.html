@@ -55,64 +55,30 @@ code{background:#0a0d14;padding:1px 5px;border-radius:4px;font-size:11.5px;color
 
   <div id="loading" class="card"><div class="spin">불러오는 중…</div></div>
 
-  <!-- 열쇠 등록 -->
-  <div id="keycard" class="card hide">
-    <h2>GitHub 열쇠 등록 (한 번만)</h2>
-    <ol class="steps">
-      <li>아래 <b>열쇠 만들기</b> 버튼을 누르세요 (GitHub 설정이 새 창으로 열립니다)</li>
-      <li>Token name 은 그대로 두고, Expiration 은 <b>No expiration</b></li>
-      <li>Repository access 는 <b>Only select repositories</b> → <code>ebook-reader</code></li>
-      <li>Permissions → Repository permissions → <b>Contents</b> 를 <b>Read and write</b></li>
-      <li>맨 아래 <b>Generate token</b> → <code>github_pat_…</code> 복사</li>
-      <li>이 화면으로 돌아와 아래 칸에 붙여넣고 저장</li>
-    </ol>
-    <a href="https://github.com/settings/personal-access-tokens/new?name=ebook-reader&expires_in=none&contents=write" target="_blank" rel="noopener"
-       style="display:block;text-align:center;background:#232b3c;color:#c3cbd9;text-decoration:none;
-       border-radius:10px;padding:11px;font-size:13.5px;font-weight:700;margin:12px 0 4px">
-      열쇠 만들기 (GitHub 열기)
-    </a>
-    <div class="note">
-      이 열쇠는 <b>이 브라우저에만</b> 저장돼요. 서버나 저장소에는 안 올라갑니다.
-      <b>ebook-reader</b> 저장소의 파일 고치는 권한만 있고 다른 건 못 건드려요.
-    </div>
-    <label style="margin-top:14px">열쇠 붙여넣기</label>
-    <textarea id="tok" placeholder="github_pat_..."></textarea>
-    <button id="tokbtn" style="width:100%">저장하고 연결 확인</button>
-    <div class="err" id="tokerr"></div>
-  </div>
-
   <!-- 첫 설정 -->
   <div id="setup" class="card hide">
     <h2>처음 설정 (한 번만)</h2>
     <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
-      관리자 <b>아이디는 admin</b> 으로 정해져 있어요. 비밀번호와 이름만 정해 주시면 됩니다.
+      이 사이트의 관리자 계정을 처음 한 번만 만듭니다. 아래 이메일과 비밀번호로 관리자 로그인이 됩니다.
     </p>
-    <label>관리자 이름</label>
-    <input id="aname" value="관리자" maxlength="20">
-    <label>관리자 아이디</label>
-    <input value="admin" readonly>
+    <label>관리자 이메일</label>
+    <input id="aname" type="email" autocapitalize="none" spellcheck="false" placeholder="관리자로 쓸 이메일">
     <label>관리자 비밀번호</label>
     <input id="apw1" type="password" autocomplete="new-password" placeholder="6자 이상">
     <label>한 번 더</label>
     <input id="apw2" type="password" autocomplete="new-password">
-    <p style="font-size:11.5px;color:#6d778c;line-height:1.6;margin:14px 0 10px;
-       border-top:1px solid #1e2532;padding-top:14px">
-      아래는 <b>한 번만</b> 쓰는 확인 절차예요. 관리자 혼자서는 책 파일의 암호를 풀 수 없어서,
-      이미 있는 계정 하나를 빌려 열쇠를 받아 옵니다. 그 비밀번호는 저장되지 않아요.
-    </p>
-    <label>확인용 기존 아이디</label>
-    <input id="fid" autocapitalize="none" spellcheck="false">
-    <label>그 계정의 비밀번호</label>
-    <input id="fpw" type="password" autocomplete="off">
-    <button id="setupbtn" style="width:100%">설정하고 시작하기</button>
+<button id="setupbtn" style="width:100%">설정하고 시작하기</button>
     <div class="err" id="seterr"></div>
   </div>
 
   <!-- 로그인 -->
   <div id="login" class="card hide">
     <h2>관리자 로그인</h2>
-    <label>아이디</label>
-    <input value="admin" readonly>
+    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
+      이 사이트 관리자 계정(Supabase)으로 로그인해 주세요.
+    </p>
+    <label>이메일</label>
+    <input id="lemail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
     <label>비밀번호</label>
     <input id="lpw" type="password" autocomplete="current-password">
     <button id="loginbtn" style="width:100%">들어가기</button>
@@ -154,7 +120,6 @@ code{background:#0a0d14;padding:1px 5px;border-radius:4px;font-size:11.5px;color
     </div>
 
     <div class="card">
-      <button class="ghost" id="rekeybtn" style="width:100%">열쇠 다시 등록</button>
       <button class="ghost" id="logoutbtn" style="width:100%;margin-top:8px">로그아웃</button>
     </div>
   </div>
@@ -162,95 +127,127 @@ code{background:#0a0d14;padding:1px 5px;border-radius:4px;font-size:11.5px;color
   <p class="foot">이 페이지 주소는 다른 사람에게 알려 주지 마세요.</p>
 </div>
 
-<script src="users.js"></script>
 <script>
 var ITER = window.ITER || 310000;
 var MEMBERS = [];
 var CONTENT_KEY = null;
 var ADMIN_PW = null;
 
-/* ===== GitHub 설정 ===== */
-var REPO_OWNER = "iboramkimpo3";
-var REPO_NAME  = "ebook-reader";
-var FILE_PATH  = "users.js";
-var BRANCH     = "main";
+/* ===== Supabase 설정 ===== */
+var SB_URL  = "https://mtvecxgujtaufmofojtn.supabase.co";
+var SB_ANON = "sb_publishable_P_MITTzdKFj9CSM3PfVuxQ_bafY8ysa";
+var TABLE   = "ebr_users";
+var SEED_USERS = [{"id":"admin","name":"관리자","salt":"dMppcnXVYEbR9Oa/v4EQlQ==","iv":"EnsFISmmGQpKY6Ut","data":"fJfVdxuG66a8KYcLsBY0XemUCWbAAtgrcVGScs1vyl8=","tag":"QK2EMCTga5enQ5gLGlRyAw=="},{"id":"test","name":"테스트학생","salt":"OAoH9SUT2KOWlmS77OqLYA==","iv":"2sDndLxGMSzOP2qD","data":"RZ3CXclzaWm0CKFiPpBV+Evy3lHSKG0+jwFgvooHmB0=","tag":"X5410fhZH+Pgy0MhXuY3VQ=="}];
 
-function getToken(){ try{ return localStorage.getItem("gh_token") || ""; }catch(e){ return ""; } }
-function setToken(t){ try{ localStorage.setItem("gh_token", t); }catch(e){} }
-function clearToken(){ try{ localStorage.removeItem("gh_token"); }catch(e){} }
-
-async function loadUsersLocal(){
-  var res = await fetch("users.js?t=" + Date.now(), { cache: "no-store" });
-  if (!res.ok) throw new Error("users.js 를 읽지 못했어요 (" + res.status + ")");
-  var text = await res.text();
-  return { sha: null, text: text };
+function sbHeaders(extra){
+  var h = { "apikey": SB_ANON, "Authorization": "Bearer " + SB_ANON,
+            "Content-Type": "application/json" };
+  if (extra) for (var k in extra) h[k] = extra[k];
+  return h;
 }
 
-async function ghGetFile(){
-  var res = await fetch("https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME +
-    "/contents/" + FILE_PATH + "?ref=" + BRANCH + "&t=" + Date.now(), {
-    headers: { Authorization: "Bearer " + getToken(), Accept: "application/vnd.github+json" }
+async function sbList(){
+  var res = await fetch(SB_URL + "/rest/v1/" + TABLE +
+    "?select=id,name,salt,iv,data,tag&order=id", { headers: sbHeaders() });
+  if (!res.ok) throw new Error("계정 목록을 읽지 못했어요 (" + res.status + ")");
+  var rows = await res.json();
+  return rows.map(function(r){
+    return { id:r.id, name:r.name||"", salt:r.salt, iv:r.iv, data:r.data, tag:r.tag };
   });
-  if (res.status === 401) throw new Error("열쇠가 맞지 않아요. 다시 등록해 주세요.");
-  if (res.status === 404) return { sha: null, text: null };
-  if (!res.ok) throw new Error("읽기 실패 (" + res.status + ")");
+}
+
+var SESSION = null; // {access_token, refresh_token, expires_at, email}
+
+function loadSession(){
+  try{ SESSION = JSON.parse(localStorage.getItem("ebr_sb_sess") || "null"); }catch(e){ SESSION = null; }
+}
+function saveSession(v){
+  SESSION = v;
+  try{
+    if (v) localStorage.setItem("ebr_sb_sess", JSON.stringify(v));
+    else localStorage.removeItem("ebr_sb_sess");
+  }catch(e){}
+}
+function authHeaders(extra){
+  var h = { "apikey": SB_ANON, "Authorization": "Bearer " + (SESSION ? SESSION.access_token : SB_ANON) };
+  if (extra) for (var k in extra) h[k] = extra[k];
+  return h;
+}
+
+async function sbLogin(email, pw){
+  var res = await fetch(SB_URL + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { "apikey": SB_ANON, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: pw })
+  });
+  var j = await res.json().catch(function(){ return {}; });
+  if (!res.ok || !j.access_token){
+    var msg = j.error_description || j.msg || j.error || ("로그인 실패 (" + res.status + ")");
+    throw new Error(msg);
+  }
+  saveSession({
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000,
+    email: email
+  });
+  return j;
+}
+
+async function sbRefresh(){
+  if (!SESSION || !SESSION.refresh_token) return false;
+  var res = await fetch(SB_URL + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST",
+    headers: { "apikey": SB_ANON, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: SESSION.refresh_token })
+  });
+  if (!res.ok) return false;
   var j = await res.json();
-  var text = "";
-  if (j.content){
-    var bin = atob(j.content.replace(/\s/g, ""));
-    var bytes = new Uint8Array(bin.length);
-    for (var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
-    text = new TextDecoder().decode(bytes);
-  }
-  return { sha: j.sha, text: text };
-}
-
-async function ghPutFile(text, sha){
-  var bytes = new TextEncoder().encode(text);
-  var bin = "";
-  for (var i=0;i<bytes.length;i++) bin += String.fromCharCode(bytes[i]);
-  var body = {
-    message: "update accounts (" + new Date().toISOString().slice(0,16).replace("T"," ") + ")",
-    content: btoa(bin),
-    branch: BRANCH
-  };
-  if (sha) body.sha = sha;
-  var res = await fetch("https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME +
-    "/contents/" + FILE_PATH, {
-    method: "PUT",
-    headers: {
-      Authorization: "Bearer " + getToken(),
-      Accept: "application/vnd.github+json",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
+  if (!j.access_token) return false;
+  saveSession({
+    access_token: j.access_token,
+    refresh_token: j.refresh_token || SESSION.refresh_token,
+    expires_at: Date.now() + (j.expires_in || 3600) * 1000 - 60000,
+    email: SESSION.email
   });
-  if (res.status === 401) throw new Error("열쇠가 만료됐어요. 다시 등록해 주세요.");
-  if (res.status === 403) throw new Error("권한이 없어요. Contents 를 Read and write 로 바꿔 주세요.");
-  if (!res.ok){
-    var t = await res.text();
-    throw new Error("저장 실패 (" + res.status + ") " + t.slice(0,140));
-  }
   return true;
 }
 
-/* ===== users.js 읽고 쓰기 ===== */
-function parseUsers(text){
-  if (!text) return [];
-  var m = text.match(/window\.USERS\s*=\s*(\[[\s\S]*?\])\s*;/);
-  if (!m) return [];
-  try { return JSON.parse(m[1]); } catch(e){ return []; }
-}
-function buildUsers(arr){
-  return "window.USERS = " + JSON.stringify(arr, null, 1) + ";\nwindow.ITER = " + ITER + ";\n";
+async function sbEnsureFresh(){
+  if (!SESSION) return false;
+  if (Date.now() < (SESSION.expires_at || 0)) return true;
+  return await sbRefresh();
 }
 
-async function saveMembers(arr){
-  if (!getToken()){
-    throw new Error("저장하려면 GitHub 열쇠가 필요해요. 아래 '열쇠 다시 등록'을 눌러 한 번만 등록해 주세요.");
+async function sbSave(arr, newPw){
+  if (!arr.length) throw new Error("계정이 하나도 없으면 저장할 수 없어요.");
+  if (!SESSION) throw new Error("관리자로 로그인해 주세요.");
+  await sbEnsureFresh();
+
+  var rows = arr.map(function(m){
+    return { id:m.id, name:m.name||"", salt:m.salt, iv:m.iv, data:m.data, tag:m.tag };
+  });
+
+  var res = await fetch(SB_URL + "/rest/v1/" + TABLE + "?on_conflict=id", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json",
+                           "Prefer": "resolution=merge-duplicates,return=minimal" }),
+    body: JSON.stringify(rows)
+  });
+  if (!res.ok){
+    var t = await res.text();
+    if (res.status === 401 || res.status === 403)
+      throw new Error("로그인이 만료됐어요. 다시 로그인해 주세요.");
+    throw new Error("저장하지 못했어요 (" + res.status + ") " + t.slice(0,120));
   }
-  var cur = await ghGetFile();
-  await ghPutFile(buildUsers(arr), cur.sha);
+
+  var ids = arr.map(function(m){ return '"' + m.id + '"'; }).join(",");
+  var d = await fetch(SB_URL + "/rest/v1/" + TABLE + "?id=not.in.(" + encodeURIComponent(ids) + ")", {
+    method: "DELETE",
+    headers: authHeaders({ "Prefer": "return=minimal" })
+  });
+  if (!d.ok) throw new Error("지우지 못했어요 (" + d.status + ")");
+
   MEMBERS = arr;
 }
 
@@ -298,7 +295,7 @@ async function wrapKey(contentKey, pass){
 /* ===== 화면 ===== */
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function show(id){
-  ["loading","keycard","setup","login","panel"].forEach(function(x){
+  ["loading","setup","login","panel"].forEach(function(x){
     document.getElementById(x).classList.toggle("hide", x !== id);
   });
 }
@@ -362,65 +359,46 @@ function renderList(){
   });
 }
 
-/* ===== 열쇠 등록 ===== */
-document.getElementById("tokbtn").onclick = async function(){
-  var btn = this, err = document.getElementById("tokerr");
-  err.textContent = "";
-  var t = document.getElementById("tok").value.trim();
-  if (!t){ err.textContent = "열쇠를 붙여넣어 주세요."; return; }
-  btn.disabled = true; btn.textContent = "확인 중…";
-  setToken(t);
-  try{
-    var cur = await ghGetFile();
-    MEMBERS = parseUsers(cur.text);
-    document.getElementById("tok").value = "";
-    btn.disabled = false; btn.textContent = "저장하고 연결 확인";
-    afterLoad();
-  }catch(e){
-    clearToken();
-    err.textContent = e.message;
-    btn.disabled = false; btn.textContent = "저장하고 연결 확인";
-  }
-};
-
 /* ===== 첫 설정 ===== */
 document.getElementById("setupbtn").onclick = async function(){
   var btn = this, err = document.getElementById("seterr");
   err.textContent = "";
-  var nm = document.getElementById("aname").value.trim() || "관리자";
+  var email = document.getElementById("aname").value.trim();
   var a1 = document.getElementById("apw1").value;
   var a2 = document.getElementById("apw2").value;
-  var fid = document.getElementById("fid").value.trim();
-  var fpw = document.getElementById("fpw").value;
 
+  if (!email || email.indexOf("@") < 0){ err.textContent = "관리자 이메일을 넣어 주세요."; return; }
   if (a1.length < 6){ err.textContent = "관리자 비밀번호를 6자 이상으로 정해 주세요."; return; }
   if (a1 !== a2){ err.textContent = "관리자 비밀번호가 서로 달라요."; return; }
 
-  var fam = MEMBERS.filter(function(m){ return m.id === fid; })[0];
-  if (!fam){ err.textContent = "그런 아이디가 없어요."; return; }
-
-  btn.disabled = true; btn.textContent = "설정 중…";
+  btn.disabled = true; btn.textContent = "만드는 중…";
   try{
-    CONTENT_KEY = await unwrapKey(fam, fpw);
-  }catch(e){
-    err.textContent = "그 계정의 비밀번호가 맞지 않아요.";
-    btn.disabled = false; btn.textContent = "설정하고 시작하기";
-    return;
-  }
-
-  try{
-    var w = await wrapKey(CONTENT_KEY, a1);
-    var arr = MEMBERS.filter(function(m){ return m.id !== "admin"; });
-    arr.unshift({ id:"admin", name:nm, salt:w.salt, iv:w.iv, data:w.data, tag:w.tag });
-    await saveMembers(arr);
-    ADMIN_PW = a1;
+    var res = await fetch(SB_URL + "/auth/v1/signup", {
+      method: "POST",
+      headers: { "apikey": SB_ANON, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: a1 })
+    });
+    var j = await res.json().catch(function(){ return {}; });
+    if (!res.ok){
+      throw new Error(j.error_description || j.msg || j.error || ("가입 실패 (" + res.status + ")"));
+    }
+    // 바로 로그인 시도 (이메일 확인이 꺼져 있으면 토큰이 온다)
+    try{
+      await sbLogin(email, a1);
+    }catch(e){
+      err.textContent = "관리자 계정은 만들었어요. 다만 바로 로그인되지 않았어요: " + e.message;
+      btn.disabled = false; btn.textContent = "설정하고 시작하기";
+      show("login");
+      document.getElementById("lemail").value = email;
+      return;
+    }
     document.getElementById("apw1").value = "";
     document.getElementById("apw2").value = "";
-    document.getElementById("fpw").value = "";
     btn.disabled = false; btn.textContent = "설정하고 시작하기";
+    MEMBERS = await sbList();
     show("panel"); renderList();
   }catch(e){
-    err.textContent = "저장하지 못했어요. " + e.message;
+    err.textContent = "만들지 못했어요. " + e.message;
     btn.disabled = false; btn.textContent = "설정하고 시작하기";
   }
 };
@@ -429,22 +407,28 @@ document.getElementById("setupbtn").onclick = async function(){
 document.getElementById("loginbtn").onclick = async function(){
   var btn = this, err = document.getElementById("lerr");
   err.textContent = "";
+  var email = document.getElementById("lemail").value.trim();
   var pw = document.getElementById("lpw").value;
-  if (!pw){ err.textContent = "비밀번호를 넣어 주세요."; return; }
-  var admin = MEMBERS.filter(function(m){ return m.id === "admin"; })[0];
-  if (!admin){ err.textContent = "관리자 계정이 없어요."; return; }
+  if (!email || !pw){ err.textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
   btn.disabled = true; btn.textContent = "확인 중…";
   try{
-    CONTENT_KEY = await unwrapKey(admin, pw);
-  }catch(e){
-    err.textContent = "관리자 비밀번호가 맞지 않아요.";
+    await sbLogin(email, pw);
+    document.getElementById("lpw").value = "";
     btn.disabled = false; btn.textContent = "들어가기";
-    return;
+    MEMBERS = await sbList();
+    if (!MEMBERS.length && SEED_USERS && SEED_USERS.length){
+      try{
+        await sbSave(SEED_USERS.map(function(u){
+          return { id:u.id, name:u.name||"", salt:u.salt, iv:u.iv, data:u.data, tag:u.tag };
+        }));
+        MEMBERS = await sbList();
+      }catch(e){ console.error("seed failed", e); }
+    }
+    show("panel"); renderList();
+  }catch(e){
+    err.textContent = "로그인하지 못했어요. " + e.message;
+    btn.disabled = false; btn.textContent = "들어가기";
   }
-  ADMIN_PW = pw;
-  btn.disabled = false; btn.textContent = "들어가기";
-  document.getElementById("lpw").value = "";
-  show("panel"); renderList();
 };
 
 /* ===== 계정 추가 ===== */
@@ -509,52 +493,32 @@ document.getElementById("chgbtn").onclick = async function(){
   btn.disabled = false; btn.textContent = "바꾸기";
 };
 
-document.getElementById("rekeybtn").onclick = function(){
-  clearToken(); location.reload();
-};
 document.getElementById("logoutbtn").onclick = function(){
-  ADMIN_PW = null; CONTENT_KEY = null; location.reload();
+  saveSession(null); CONTENT_KEY = null; location.reload();
 };
 
 /* ===== 시작 ===== */
-function afterLoad(){
+async function afterLoad(){
   var hasAdmin = MEMBERS.some(function(m){ return m.id === "admin"; });
   if (hasAdmin){ show("login"); return; }
-  var others = MEMBERS.filter(function(m){ return m.id !== "admin"; });
-  if (!others.length){
-    document.getElementById("loading").innerHTML =
-      '<div class="spin">계정이 하나도 없어요.<br>먼저 기본 계정을 넣어야 합니다.</div>';
-    return;
-  }
-  document.getElementById("fid").value = others[0].id;
   show("setup");
 }
 
 (async function(){
-  // 이미 리더에서 admin 으로 로그인했다면 그 열쇠를 그대로 쓴다.
-  var sess = null;
-  try { sess = JSON.parse(sessionStorage.getItem("ebr") || "null"); } catch(e){}
-  if (sess && sess.id === "admin" && sess.key){
+  loadSession();
+  if (SESSION && SESSION.access_token){
     try{
-      var bin = atob(sess.key), u = new Uint8Array(bin.length);
-      for (var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
-      CONTENT_KEY = u.buffer;
-      var cur = await loadUsersLocal();
-      MEMBERS = parseUsers(cur.text);
-      show("panel"); renderList();
-      return;
-    }catch(e){ console.error(e); }
+      await sbEnsureFresh();
+      MEMBERS = await sbList();
+      show("panel"); renderList(); return;
+    }catch(e){ console.error(e); saveSession(null); }
   }
-  // 아니면 기존 방식(토큰 → GitHub)
-  if (!getToken()){ show("keycard"); return; }
   try{
-    var c2 = await ghGetFile();
-    MEMBERS = parseUsers(c2.text);
-    afterLoad();
+    MEMBERS = await sbList();
+    await afterLoad();
   }catch(e){
-    clearToken();
-    document.getElementById("tokerr").textContent = e.message;
-    show("keycard");
+    document.getElementById("loading").innerHTML =
+      '<div class="spin">계정 목록을 읽지 못했어요.<br>' + esc(e.message) + '</div>';
   }
 })();
 </script></body></html>
