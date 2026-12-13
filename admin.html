@@ -55,34 +55,29 @@ code{background:#0a0d14;padding:1px 5px;border-radius:4px;font-size:11.5px;color
 
   <div id="loading" class="card"><div class="spin">불러오는 중…</div></div>
 
-  <!-- 첫 설정 -->
-  <div id="setup" class="card hide">
-    <h2>처음 설정 (한 번만)</h2>
-    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
-      이 사이트의 관리자 계정을 처음 한 번만 만듭니다. 아래 이메일과 비밀번호로 관리자 로그인이 됩니다.
-    </p>
-    <label>관리자 이메일</label>
-    <input id="aname" type="email" autocapitalize="none" spellcheck="false" placeholder="관리자로 쓸 이메일">
-    <label>관리자 비밀번호</label>
-    <input id="apw1" type="password" autocomplete="new-password" placeholder="6자 이상">
-    <label>한 번 더</label>
-    <input id="apw2" type="password" autocomplete="new-password">
-<button id="setupbtn" style="width:100%">설정하고 시작하기</button>
-    <div class="err" id="seterr"></div>
-  </div>
-
   <!-- 로그인 -->
   <div id="login" class="card hide">
     <h2>관리자 로그인</h2>
-    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
-      이 사이트 관리자 계정(Supabase)으로 로그인해 주세요.
-    </p>
-    <label>이메일</label>
-    <input id="lemail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label>아이디</label>
+    <input id="luid" value="admin" autocapitalize="none" spellcheck="false">
     <label>비밀번호</label>
     <input id="lpw" type="password" autocomplete="current-password">
     <button id="loginbtn" style="width:100%">들어가기</button>
     <div class="err" id="lerr"></div>
+  </div>
+
+  <div id="sbconnect" class="card hide">
+    <h2>저장 연결 (한 번만)</h2>
+    <p style="font-size:12.5px;color:#8b95ab;line-height:1.7;margin:0 0 14px">
+      계정을 추가하거나 바꾼 것을 저장하려면 이 사이트 관리자 계정으로 한 번만 연결하면 돼요.
+      연결은 이 브라우저에 오래 남아서 다음부터는 묻지 않아요.
+    </p>
+    <label>관리자 이메일</label>
+    <input id="lemail" type="email" autocapitalize="none" spellcheck="false" value="iboramkimpo3@gmail.com">
+    <label>관리자 비밀번호</label>
+    <input id="sbpw" type="password" autocomplete="current-password">
+    <button id="sbconnbtn" style="width:100%">연결하기</button>
+    <div class="err" id="sberr"></div>
   </div>
 
   <!-- 관리 -->
@@ -295,7 +290,7 @@ async function wrapKey(contentKey, pass){
 /* ===== 화면 ===== */
 function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function show(id){
-  ["loading","setup","login","panel"].forEach(function(x){
+  ["loading","login","sbconnect","panel"].forEach(function(x){
     document.getElementById(x).classList.toggle("hide", x !== id);
   });
 }
@@ -359,62 +354,47 @@ function renderList(){
   });
 }
 
-/* ===== 첫 설정 ===== */
-document.getElementById("setupbtn").onclick = async function(){
-  var btn = this, err = document.getElementById("seterr");
-  err.textContent = "";
-  var email = document.getElementById("aname").value.trim();
-  var a1 = document.getElementById("apw1").value;
-  var a2 = document.getElementById("apw2").value;
-
-  if (!email || email.indexOf("@") < 0){ err.textContent = "관리자 이메일을 넣어 주세요."; return; }
-  if (a1.length < 6){ err.textContent = "관리자 비밀번호를 6자 이상으로 정해 주세요."; return; }
-  if (a1 !== a2){ err.textContent = "관리자 비밀번호가 서로 달라요."; return; }
-
-  btn.disabled = true; btn.textContent = "만드는 중…";
-  try{
-    var res = await fetch(SB_URL + "/auth/v1/signup", {
-      method: "POST",
-      headers: { "apikey": SB_ANON, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, password: a1 })
-    });
-    var j = await res.json().catch(function(){ return {}; });
-    if (!res.ok){
-      throw new Error(j.error_description || j.msg || j.error || ("가입 실패 (" + res.status + ")"));
-    }
-    // 바로 로그인 시도 (이메일 확인이 꺼져 있으면 토큰이 온다)
-    try{
-      await sbLogin(email, a1);
-    }catch(e){
-      err.textContent = "관리자 계정은 만들었어요. 다만 바로 로그인되지 않았어요: " + e.message;
-      btn.disabled = false; btn.textContent = "설정하고 시작하기";
-      show("login");
-      document.getElementById("lemail").value = email;
-      return;
-    }
-    document.getElementById("apw1").value = "";
-    document.getElementById("apw2").value = "";
-    btn.disabled = false; btn.textContent = "설정하고 시작하기";
-    MEMBERS = await sbList();
-    show("panel"); renderList();
-  }catch(e){
-    err.textContent = "만들지 못했어요. " + e.message;
-    btn.disabled = false; btn.textContent = "설정하고 시작하기";
-  }
-};
-
 /* ===== 로그인 ===== */
 document.getElementById("loginbtn").onclick = async function(){
   var btn = this, err = document.getElementById("lerr");
   err.textContent = "";
-  var email = document.getElementById("lemail").value.trim();
+  var id = (document.getElementById("luid").value || "").trim().toLowerCase();
   var pw = document.getElementById("lpw").value;
-  if (!email || !pw){ err.textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
+  if (!id || !pw){ err.textContent = "아이디와 비밀번호를 넣어 주세요."; return; }
+
+  var u = MEMBERS.filter(function(m){ return m.id === id; })[0];
+  if (!u){ err.textContent = "그런 아이디가 없어요."; return; }
+
   btn.disabled = true; btn.textContent = "확인 중…";
   try{
-    await sbLogin(email, pw);
-    document.getElementById("lpw").value = "";
+    CONTENT_KEY = await unwrapKey(u, pw);
+  }catch(e){
+    err.textContent = "비밀번호가 맞지 않아요.";
     btn.disabled = false; btn.textContent = "들어가기";
+    return;
+  }
+  document.getElementById("lpw").value = "";
+  btn.disabled = false; btn.textContent = "들어가기";
+
+  if (!SESSION){
+    show("sbconnect");
+    document.getElementById("sbpw").focus();
+    return;
+  }
+  show("panel"); renderList();
+};
+
+document.getElementById("sbconnbtn").onclick = async function(){
+  var btn = this, err = document.getElementById("sberr");
+  err.textContent = "";
+  var email = document.getElementById("lemail").value.trim();
+  var pw = document.getElementById("sbpw").value;
+  if (!email || !pw){ err.textContent = "이메일과 비밀번호를 넣어 주세요."; return; }
+  btn.disabled = true; btn.textContent = "연결 중…";
+  try{
+    await sbLogin(email, pw);
+    document.getElementById("sbpw").value = "";
+    btn.disabled = false; btn.textContent = "연결하기";
     MEMBERS = await sbList();
     if (!MEMBERS.length && SEED_USERS && SEED_USERS.length){
       try{
@@ -426,8 +406,8 @@ document.getElementById("loginbtn").onclick = async function(){
     }
     show("panel"); renderList();
   }catch(e){
-    err.textContent = "로그인하지 못했어요. " + e.message;
-    btn.disabled = false; btn.textContent = "들어가기";
+    err.textContent = "연결하지 못했어요. " + e.message;
+    btn.disabled = false; btn.textContent = "연결하기";
   }
 };
 
@@ -498,27 +478,34 @@ document.getElementById("logoutbtn").onclick = function(){
 };
 
 /* ===== 시작 ===== */
-async function afterLoad(){
-  var hasAdmin = MEMBERS.some(function(m){ return m.id === "admin"; });
-  if (hasAdmin){ show("login"); return; }
-  show("setup");
-}
-
 (async function(){
   loadSession();
-  if (SESSION && SESSION.access_token){
-    try{
-      await sbEnsureFresh();
-      MEMBERS = await sbList();
-      show("panel"); renderList(); return;
-    }catch(e){ console.error(e); saveSession(null); }
-  }
   try{
     MEMBERS = await sbList();
-    await afterLoad();
   }catch(e){
     document.getElementById("loading").innerHTML =
       '<div class="spin">계정 목록을 읽지 못했어요.<br>' + esc(e.message) + '</div>';
+    return;
   }
+  if (!MEMBERS.some(function(m){ return m.id === "admin"; })){
+    show("sbconnect");
+    var se = document.getElementById("sberr");
+    if (se) se.textContent = "계정 목록이 비어 있어요. 관리자 이메일로 연결하면 기존 계정을 옮겨 담아요.";
+    return;
+  }
+
+  // 리더에서 admin 으로 들어왔다면 그 열쇠를 그대로 쓴다
+  var sess = null;
+  try{ sess = JSON.parse(sessionStorage.getItem("ebr") || "null"); }catch(e){}
+  if (sess && sess.id === "admin" && sess.key){
+    try{
+      var bin = atob(sess.key), u8 = new Uint8Array(bin.length);
+      for (var i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+      CONTENT_KEY = u8.buffer;
+      if (SESSION){ show("panel"); renderList(); return; }
+      show("sbconnect"); return;
+    }catch(e){ console.error(e); }
+  }
+  show("login");
 })();
 </script></body></html>
