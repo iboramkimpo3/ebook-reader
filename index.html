@@ -127,7 +127,7 @@ button.b.on{background:#3f6fff}
     <input id="upw" name="password" type="password" autocomplete="current-password">
     <button id="gobtn" type="submit">들어가기</button>
     <div class="err" id="err"></div>
-    <div class="hint">가족에게 받은 아이디와 비밀번호를 넣어 주세요.<br><a href="admin.html" style="color:#4a6da8;text-decoration:none;font-size:11px">관리자</a></div>
+    <div class="hint">가족에게 받은 아이디와 비밀번호를 넣어 주세요.</div>
   </form>
 </div>
 
@@ -171,6 +171,7 @@ button.b.on{background:#3f6fff}
 /* ================= 암호 풀기 ================= */
 var KEY = null;          // CryptoKey (AES-GCM, 32바이트)
 var blobCache = {};      // 경로 -> objectURL
+var plainCache = {};     // 경로 -> ArrayBuffer
 var inflight = {};
 
 function concatBuf(a, b){
@@ -220,9 +221,9 @@ async function restoreSession(){
   } catch(e){ return false; }
 }
 
-/* 파일 하나 받아서 풀고 blob URL 로 */
-async function getBlobURL(pathEnc){
-  if (blobCache[pathEnc]) return blobCache[pathEnc];
+/* 파일 하나 받아서 풀어 ArrayBuffer 로 */
+async function fetchPlain(pathEnc){
+  if (plainCache[pathEnc]) return plainCache[pathEnc];
   if (inflight[pathEnc]) return inflight[pathEnc];
   inflight[pathEnc] = (async function(){
     var res = await fetch(pathEnc, { cache:"force-cache" });
@@ -232,12 +233,44 @@ async function getBlobURL(pathEnc){
     var plain = await crypto.subtle.decrypt(
       { name:"AES-GCM", iv: new Uint8Array(iv), tagLength:128 },
       KEY, concatBuf(body, tag));
-    var url = URL.createObjectURL(new Blob([plain]));
-    blobCache[pathEnc] = url;
+    plainCache[pathEnc] = plain;
     delete inflight[pathEnc];
-    return url;
+    return plain;
   })();
   return inflight[pathEnc];
+}
+
+async function getBlobURL(pathEnc){
+  if (blobCache[pathEnc]) return blobCache[pathEnc];
+  var plain = await fetchPlain(pathEnc);
+  var url = URL.createObjectURL(new Blob([plain]));
+  blobCache[pathEnc] = url;
+  return url;
+}
+
+/* ---- 책 페이지 묶음(pages.bin) 풀기 ---- */
+var bookPages = {};      // id -> [objectURL,...]
+var bookPagesTask = {};
+
+async function loadBookPages(id){
+  if (bookPages[id]) return bookPages[id];
+  if (bookPagesTask[id]) return bookPagesTask[id];
+  bookPagesTask[id] = (async function(){
+    var buf = await fetchPlain(dataPath("books/" + id + "/pages.bin.enc"));
+    var dv = new DataView(buf);
+    var magic = String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3));
+    if (magic !== "EBK1") throw new Error("bad pack " + id);
+    var cnt = dv.getUint32(4, true), off = 8, urls = [];
+    for (var i=0;i<cnt;i++){
+      var len = dv.getUint32(off, true); off += 4;
+      urls.push(URL.createObjectURL(new Blob([new Uint8Array(buf, off, len)], {type:"image/webp"})));
+      off += len;
+    }
+    bookPages[id] = urls;
+    delete bookPagesTask[id];
+    return urls;
+  })();
+  return bookPagesTask[id];
 }
 
 /* ================= 앱 ================= */
@@ -257,8 +290,9 @@ var BOOKS = [], byId = {}, byTitle = {};
 
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
 function pad2(n){return (n<10?"0":"")+n;}
-function imgPath(bid,n){return "pages/"+bid+"/p-"+pad2(n)+".webp.enc";}
-function audPath(bid){return "audio/"+bid+".mp3.enc";}
+var DATA = "https://iboramkimpo3.github.io/ebook-data/";
+function dataPath(p){return DATA + p;}
+function audPath(bid){return dataPath("books/"+bid+"/audio.mp3.enc");}
 
 function buildMenu(){
   var html = "";
@@ -304,8 +338,8 @@ function buildHome(){
     el.innerHTML = '<img class="th" alt=""><div class="nm">'+esc(b.title)+'</div>';
     el.onclick = function(){ openBook(b.id); };
     hc.appendChild(el);
-    getBlobURL(imgPath(b.id,1)).then(function(u){
-      el.querySelector(".th").src = u;
+    loadBookPages(b.id).then(function(us){
+      el.querySelector(".th").src = us[0];
     }).catch(function(){});
   });
 }
@@ -333,11 +367,11 @@ function toastMsg(m){toast.textContent=m;toast.style.opacity=1;
 function groupOfPage(x){for(var k=0;k<NG;k++){if(G[k].indexOf(x)>=0)return k+1;}return 1;}
 function firstPageOf(g){var a=G[g-1].filter(function(x){return x>0;});return a.length?a[0]:1;}
 
-async function setImg(el, pathEnc){
-  if(!pathEnc){ el.style.opacity=0; el.removeAttribute("src"); return; }
+async function setImg(el, n){
+  if(!n){ el.style.opacity=0; el.removeAttribute("src"); return; }
   try{
-    var url = await getBlobURL(pathEnc);
-    el.src = url; el.style.opacity = 1;
+    var us = await loadBookPages(CUR.id);
+    el.src = us[n-1]; el.style.opacity = 1;
   }catch(e){
     el.style.opacity = 0;
     toastMsg("페이지를 불러오지 못했어요");
@@ -369,6 +403,9 @@ async function openBook(id){
   if(cur) cur.classList.add("on");
   try{ history.replaceState(null,"","#"+id); }catch(e){}
 
+  // 페이지 묶음 미리 받기
+  loadBookPages(id).then(function(){ if(CUR && CUR.id===id) draw(); }).catch(function(e){ console.error(e); });
+
   // 음원은 따로 받아 둔다
   audioURL = null;
   getBlobURL(audPath(id)).then(function(u){
@@ -381,8 +418,8 @@ function draw(){
   var urls;
   if(spread){
     var g = G[gi-1];
-    var L = g[0] ? imgPath(CUR.id, g[0]) : null;
-    var R = (g.length>1 && g[1]) ? imgPath(CUR.id, g[1]) : null;
+    var L = g[0] || null;
+    var R = (g.length>1 && g[1]) ? g[1] : null;
     urls = [L,R];
     var nums = g.filter(function(x){return x>0;});
     pagenoEl.textContent = (nums.length>1 ? nums[0]+"-"+nums[1] : nums[0]) + " / " + N;
@@ -393,13 +430,12 @@ function draw(){
   } else {
     wrap.className = "one";
     pg2.style.display="none"; pg2.style.opacity=0; pg2.removeAttribute("src");
-    setImg(pg, imgPath(CUR.id, p));
+    setImg(pg, p);
     pagenoEl.textContent = p + " / " + N;
   }
   // 앞뒤 미리 받기
   (function(tok){
-    var lo=Math.max(1,p-2), hi=Math.min(N,p+3);
-    for(var k=lo;k<=hi;k++){ getBlobURL(imgPath(CUR.id,k)).catch(function(){}); }
+    loadBookPages(CUR.id).catch(function(){});
   })(tok);
 }
 function seekTo(t){ if(!isFinite(t)) t=0; t=Math.max(0,Math.min(DUR-0.05,t));
@@ -509,7 +545,7 @@ document.getElementById("logout").onclick=function(){
 async function startApp(){
   document.getElementById("gate").style.display = "none";
   document.getElementById("app").style.visibility = "visible";
-  var res = await fetch("books.json",{cache:"no-cache"});
+  var res = await fetch(dataPath("books.json"),{cache:"no-cache"});
   var list = await res.json();
   BOOKS = list;
   BOOKS.forEach(function(b){ byId[b.id]=b; byTitle[b.title]=b; });

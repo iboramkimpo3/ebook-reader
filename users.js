@@ -1,18 +1,19 @@
 window.USERS = [
  {
   "id": "admin",
-  "salt": "F61oG2gHReRNRQUTXBeOwA==",
-  "iv": "7AGdDXD2wXacb26R",
-  "data": "gXxKqL12wJ8Ss6Tunp2oVxaz5j86sqthGCUsokKvhn4=",
-  "tag": "MlytwiBUVfFSLkpP9SMM+g=="
+  "name": "관리자",
+  "salt": "U2eGsh7xFZFXlVMrQTDIqg==",
+  "iv": "kPJkJ5GFORzwI3lI",
+  "data": "rl+LFke6zn7oey+o8ps4bOObMdAC8i2AKWr9vTeOep4=",
+  "tag": "7bEjesQBO6o1/93YEHNk/A=="
  },
  {
   "id": "test",
   "name": "테스트학생",
-  "salt": "vwyn1SHqnnxUGr8uUrUq9w==",
-  "iv": "fQ8X/k+GUqoQy3p0",
-  "data": "xeGpj8NnQLJH0+95QyXlh1ZhuhVR2j6kFKb0dcbjXLQ=",
-  "tag": "shS+89Gay3U6skqLBdu/PA=="
+  "salt": "uE/h0hferglfA72V4WL7bQ==",
+  "iv": "0vw+kGf5kKzCgJV2",
+  "data": "2r4zN5qXDl2VQ6gSuNkC6vPKTeqOOu9CigOhoJxJQkM=",
+  "tag": "oEw1ckCBqSWNdfzcaMBZAQ=="
  }
 ];
 window.ITER = 310000;
