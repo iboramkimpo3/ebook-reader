@@ -304,10 +304,24 @@ function renderList(){
     var nm = m.name ? '<span class="nm">'+esc(m.name)+'</span>'
                     : '<span class="nm noname">이름 없음</span>';
     var tag = m.id === "admin" ? '<span class="tag">관리자</span>' : "";
-    var btns = '<button class="sm ghost" data-n="'+esc(m.id)+'">이름</button>' +
+    var btns = '<button class="sm ghost" data-v="'+esc(m.id)+'">학생화면보기</button>' +
+      '<button class="sm ghost" data-n="'+esc(m.id)+'">이름</button>' +
       (m.id === "admin" ? "" : '<button class="sm danger" data-d="'+esc(m.id)+'">삭제</button>');
     li.innerHTML = nm + '<span class="id">'+esc(m.id)+'</span>' + tag + btns;
     ul.appendChild(li);
+  });
+
+  ul.querySelectorAll("button[data-v]").forEach(function(b){
+    b.onclick = function(){
+      var id = b.getAttribute("data-v");
+      if (!CONTENT_KEY){ alert("먼저 관리자로 들어와 주세요."); return; }
+      var u8 = new Uint8Array(CONTENT_KEY), s = "";
+      for (var i=0;i<u8.length;i++) s += String.fromCharCode(u8[i]);
+      try{
+        sessionStorage.setItem("ebr", JSON.stringify({ id: id, key: btoa(s) }));
+      }catch(e){ alert("화면을 열지 못했어요."); return; }
+      location.href = "index.html";
+    };
   });
 
   ul.querySelectorAll("button[data-n]").forEach(function(b){
